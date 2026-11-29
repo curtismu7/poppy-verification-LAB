@@ -45,7 +45,7 @@ export const TABS = [
 // The Real-or-mock modal's lines (shared/mode-modal). It never claims a mode before it knows: while /api/info is loading, and when it failed, the modal shows nothing (mode={null}).
 export const MODE_LINES = {
   mock: "A reference Company and issuer run inside this app, so nothing leaves this machine, and every token is a mock token signed by the mock issuer. Switch to Real to test a Company you name.",
-  real: "This agent talks to the Company and the authorization server you name, and sends them deliberately faulty requests to see whether they refuse. Sign-in checks run only with headless sign-in set up, and the chat agent also calls Claude when an Anthropic key is set; nothing else is contacted.",
+  real: "This agent sends deliberately faulty requests to the Company, the authorization server and the optional MCP URL you name, to see whether they refuse. Sign-in checks run only with headless sign-in set up. The chat agent also calls Claude when an Anthropic key is set; nothing else is contacted.",
 };
 
 const hashTab = () => { const h = window.location.hash.replace("#", ""); return TABS.some((t) => t.id === h) ? h : "verify"; };

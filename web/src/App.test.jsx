@@ -48,9 +48,9 @@ describe("Real-or-mock modal", () => {
     const modal = await screen.findByTestId("mode-modal");
     expect(modal).toHaveAttribute("data-mode", "real");
     expect(modal.textContent).toBe(`REAL${MODE_LINES.real}Got it`);
-    expect(modal.textContent).toMatch(/the Company and the authorization server you name, and sends them deliberately faulty requests/);
+    expect(modal.textContent).toMatch(/deliberately faulty requests to the Company, the authorization server and the optional MCP URL you name/);
     expect(modal.textContent).toMatch(/Sign-in checks run only with headless sign-in set up/);
-    expect(modal.textContent).toMatch(/the chat agent also calls Claude when an Anthropic key is set; nothing else is contacted/);
+    expect(modal.textContent).toMatch(/The chat agent also calls Claude when an Anthropic key is set; nothing else is contacted/);
     expect(document.querySelector("main > .banner")).toBeNull();
   });
   it("says MOCK in Mock mode, and the actions are on (Mock is a working mode, rule 19)", async () => {
