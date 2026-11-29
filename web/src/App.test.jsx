@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import App, { MODE_LINES, UNKNOWN_LINES, STORY_PREFIX } from "./App";
+import App, { MODE_LINES, STORY_PREFIX } from "./App";
 import { storyKey } from "./story/StoryToggle.jsx";
 import { setJsonView } from "./components/JsonPane";
 
@@ -24,8 +24,10 @@ function mockApi({ info = { hosted: false, configured: true, agentClientId: "htt
 const toCalls = () => fireEvent.click(screen.getByTestId("pager-next"));
 const toToken = () => { toCalls(); fireEvent.click(screen.getByTestId("pager-next")); };
 
+// While the Real-or-mock modal is open it owns the keyboard, so a test that presses keys marks both modes seen first.
+const dismissModal = () => { for (const m of ["mock", "real"]) sessionStorage.setItem(`pvl-mode-seen-${m}`, "1"); };
 beforeEach(() => { window.location.hash = "#run"; setJsonView("raw"); }); // the Form | JSON choice is shared module state: tests that read pane text say which view they read
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); sessionStorage.clear(); });
 
 // Holds /api/info on a promise so a test sees the page before the server has answered; the returned function releases it.
 function holdInfo() {
@@ -46,7 +48,9 @@ describe("Real-or-mock modal", () => {
     const modal = await screen.findByTestId("mode-modal");
     expect(modal).toHaveAttribute("data-mode", "real");
     expect(modal.textContent).toBe(`REAL${MODE_LINES.real}Got it`);
-    expect(modal.textContent).toMatch(/the Company and the authorization server you name, and to nothing else/);
+    expect(modal.textContent).toMatch(/the Company and the authorization server you name, and sends them deliberately faulty requests/);
+    expect(modal.textContent).toMatch(/Sign-in checks run only with headless sign-in set up/);
+    expect(modal.textContent).toMatch(/the chat agent also calls Claude when an Anthropic key is set; nothing else is contacted/);
     expect(document.querySelector("main > .banner")).toBeNull();
   });
   it("says MOCK in Mock mode, and the actions are on (Mock is a working mode, rule 19)", async () => {
@@ -62,14 +66,14 @@ describe("Real-or-mock modal", () => {
     await waitFor(() => expect(screen.getByTestId("discover")).toBeEnabled());
     expect(screen.getByTestId("mock-note")).toHaveTextContent("company.example");
   });
-  it("says the mode is unknown (not 'loading') when /api/info fails, and offers no action", async () => {
+  it("shows no modal when /api/info fails (the mode is not known), and offers no action", async () => {
     mockApi({ info: "fail" });
     render(<App />);
     toCalls();
-    const modal = await screen.findByTestId("mode-modal");
-    expect(modal).toHaveAttribute("data-mode", "mock"); // unknown reads as MOCK, the cautious label
-    expect(modal.textContent).toBe(`MOCK${UNKNOWN_LINES.mock}Got it`);
-    expect(modal.textContent).toMatch(/cannot say whether this is Mock or Real/);
+    await waitFor(() => expect(globalThis.fetch.mock.calls.some(([u]) => u === "/api/info")).toBe(true));
+    await waitFor(() => expect(screen.getByTestId("mode-badge")).toBeInTheDocument());
+    await new Promise((r) => setTimeout(r, 50)); // let the failed /api/info settle
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
     expect(screen.getByTestId("mode-select").querySelector('option[value="real"]').disabled).toBe(true); // offers no action while the server is unreachable
     fireEvent.change(screen.getByLabelText("Company origin"), { target: { value: "https://company.example" } });
     fireEvent.change(screen.getByLabelText(/Authorization server issuer/), { target: { value: "https://pf.example" } });
@@ -84,9 +88,8 @@ describe("Real-or-mock modal", () => {
     expect(screen.queryByTestId("mode-modal")).toBeNull();
     expect(screen.getByTestId("discover")).toBeDisabled();
   });
-  it("closes on Got it and does not come back in the same session; dismissing the unknown-mode line does not hide the Mock line", async () => {
+  it("closes on Got it and does not come back in the same session", async () => {
     mockApi({ info: { hosted: true, configured: false, source: "mock", realAvailable: false } });
-    sessionStorage.setItem("pvl-mode-unknown-seen-mock", "1");
     const { unmount } = render(<App />);
     fireEvent.click(await screen.findByTestId("mode-modal-ok"));
     expect(screen.queryByTestId("mode-modal")).toBeNull();
@@ -294,6 +297,7 @@ describe("shell", () => {
     await waitFor(() => expect(screen.getByTestId("mode-badge")).toHaveTextContent("Real"));
   });
   it("nav pills switch by click and arrow keys, and the hash follows", async () => {
+    dismissModal();
     mockApi();
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "Talk track" }));
@@ -305,6 +309,7 @@ describe("shell", () => {
     expect(screen.getByRole("link", { name: "Talk track" })).not.toHaveAttribute("aria-current");
   });
   it("Ctrl/Cmd+P (print) does not toggle presenter mode, and Home/End move across the nav pills", async () => {
+    dismissModal();
     mockApi();
     render(<App />);
     // One modifier per assertion: a combined sequence toggles on and back off and can pass with the guard removed.
@@ -318,6 +323,7 @@ describe("shell", () => {
     expect(screen.getByRole("link", { name: "Verify" })).toHaveAttribute("aria-current", "page");
   });
   it("presenter mode shows the talk track; Esc leaves it", async () => {
+    dismissModal();
     mockApi();
     render(<App />);
     fireEvent.keyDown(window, { key: "p" });

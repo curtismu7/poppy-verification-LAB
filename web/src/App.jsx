@@ -42,14 +42,10 @@ export const TABS = [
   { id: "why", label: "Why this protocol" },
   { id: "talk", label: "Talk track" },
 ];
-// The Real-or-mock modal's lines (shared/mode-modal). It never claims a mode before it knows: it is held until /api/info answers. If /api/info fails it says MOCK, the cautious label, with
-// the line that the mode is unknown (its own storage key, so dismissing it does not hide the right line later).
+// The Real-or-mock modal's lines (shared/mode-modal). It never claims a mode before it knows: while /api/info is loading, and when it failed, the modal shows nothing (mode={null}).
 export const MODE_LINES = {
   mock: "A reference Company and issuer run inside this app, so nothing leaves this machine, and every token is a mock token signed by the mock issuer. Switch to Real to test a Company you name.",
-  real: "This agent talks to the Company and the authorization server you name, and to nothing else. Only the person (a demo user) and the agent are test data.",
-};
-export const UNKNOWN_LINES = {
-  mock: "The page could not read /api/info from its server, so it cannot say whether this is Mock or Real. Every action is off until the server answers.",
+  real: "This agent talks to the Company and the authorization server you name, and sends them deliberately faulty requests to see whether they refuse. Sign-in checks run only with headless sign-in set up, and the chat agent also calls Claude when an Anthropic key is set; nothing else is contacted.",
 };
 
 const hashTab = () => { const h = window.location.hash.replace("#", ""); return TABS.some((t) => t.id === h) ? h : "verify"; };
@@ -205,7 +201,7 @@ export default function App() {
       ) : null}
 
       </main>
-      <ModeModal mode={hosted === false ? "real" : "mock"} lines={info === null ? UNKNOWN_LINES : MODE_LINES} suppress={storyOn || info === undefined} storageKey={info === null ? "pvl-mode-unknown" : "pvl-mode"} />
+      <ModeModal mode={info ? (hosted === false ? "real" : "mock") : null} lines={MODE_LINES} suppress={storyOn} storageKey="pvl-mode" />
     </div>
   );
 }
