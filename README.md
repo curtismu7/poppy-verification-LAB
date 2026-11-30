@@ -58,7 +58,7 @@ The **Agent chat** tab is a guided script by default. With `ANTHROPIC_API_KEY` i
 
 ## Presenting
 
-Press `P` for presenter mode; the banner stays. The talk track is in [docs/talk-track.md](docs/talk-track.md).
+Press `P` for presenter mode; the page opens on a Real-or-mock modal (MOCK or REAL) that you dismiss once per browser session. The talk track is in [docs/talk-track.md](docs/talk-track.md).
 
 ## Safety
 
@@ -72,7 +72,7 @@ See [docs/safety.md](docs/safety.md). Loopback bind, same-origin writes, Mock op
 - Real mode against PingFederate: proven in the parent lab (2026-11-15) with a metadata layer in front, because PingFederate publishes no `protected_resources`. This fork's agent **refuses to sign in** without it (spec 3.2), so a bare PingFederate fails discovery on purpose.
 - Not run against a real tenant by this fork.
 - `prompt=consent` (spec 4.2) is sent only when the issuer's metadata lists it in `prompt_values_supported`; whether PingFederate shows consent without it is UNVERIFIED (discovery shows a warning).
-- Real mode contacts exactly the Company and issuer you type (host and port), including loopback or private addresses, because a local run against your own PingFederate needs that. It is a loopback-only app with a Host check; do not expose it.
+- Real mode contacts exactly the Company and issuer you type (host and port), plus the MCP resource URL if you fill it in on the Verify tab, including loopback or private addresses, because a local run against your own PingFederate needs that. It is a loopback-only app with a Host check; do not expose it.
 - Headless sign-in (Verify tab, Real mode, optional): with `PVL_SIGNIN_USER` / `PVL_SIGNIN_PASSWORD` on the server, the suite signs in to the issuer's login and consent pages itself and runs the sign-in, token, refresh, revoke and MCP checks with no browser. The credentials go only to the issuer and never into any report, step or log; see docs/setup.md.
 - The Mock/Real mode is per workspace (the browser's `X-Workspace`), so one visitor switching does not change another's.
 - Spec sections 10.7, 10.8 and 11 were summarised, not read verbatim, when the checks were written; the Operations extension was not read.
